@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation helper for Task entity
+    function isValidTask(data) {
+      return data.keys().hasAll(['id', 'title', 'day', 'month', 'year', 'completed', 'priority', 'category', 'userId', 'createdAt'])
+        && data.keys().size() <= 12  // Allow optional description
+        && data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 1000))
+        && data.day is int && data.day >= 1 && data.day <= 31
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.year is int && data.year == 2026
+        && data.completed is bool
+        && data.priority is string && (data.priority == 'low' || data.priority == 'medium' || data.priority == 'high')
+        && data.category is string && data.category.size() <= 64
+        && data.userId == request.auth.uid
+        && data.createdAt is string;
+    }
+
+    // Tasks collection rules
+    match /tasks/{taskId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      
+      // Explicit secure list rule - enforces client query on userId matching auth
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(taskId) 
+        && isValidTask(incoming())
+        && isOwner(incoming().userId);
+        
+      allow update: if isSignedIn() 
+        && isValidTask(incoming())
+        && isOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Exact allowed fields during modification
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'day', 'month', 'completed', 'priority', 'category'])
+        );
+        
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}

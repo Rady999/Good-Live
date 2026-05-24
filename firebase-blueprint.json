@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "Task": {
+      "title": "Task",
+      "description": "A daily or monthly task item created by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique document ID" },
+        "title": { "type": "string", "description": "Name of the task" },
+        "description": { "type": "string", "description": "Optional descriptions or notes" },
+        "day": { "type": "integer", "description": "Day of the month (1-31)" },
+        "month": { "type": "integer", "description": "Month of the year (1-12)" },
+        "year": { "type": "integer", "description": "Year of the task" },
+        "completed": { "type": "boolean", "description": "Whether the task is accomplished or not" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"], "description": "Priority tier" },
+        "category": { "type": "string", "description": "Category key like work, study, personal, etc." },
+        "userId": { "type": "string", "description": "The UID of the owning user" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation ISO date" }
+      },
+      "required": ["id", "title", "day", "month", "year", "completed", "priority", "category", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "tasks/{taskId}": {
+      "schema": "Task",
+      "description": "User specific tasks collection"
+    }
+  }
+}
