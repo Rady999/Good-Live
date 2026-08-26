@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Cairo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-primary-50: #f1effe;
+  --color-primary-100: #e4e0fd;
+  --color-primary-200: #cbc4fb;
+  --color-primary-300: #ab9ef8;
+  --color-primary-400: #8b77f4;
+  --color-primary-500: #6d5ef3;
+  --color-primary-600: #5a46e8;
+  --color-primary-700: #4c36d4;
+  --color-primary-800: #3f2eb0;
+  --color-primary-900: #362a8d;
+  --color-primary-950: #201a56;
+
+  --color-surface-50: #f8f9fd;
+  --color-surface-100: #f1f3fa;
+  --color-surface-200: #e5e8f3;
+  --color-surface-300: #d3d8ea;
+
+  --color-night-800: #181b2e;
+  --color-night-850: #141729;
+  --color-night-900: #101224;
+  --color-night-950: #0b0d1b;
+
+  --color-accent-400: #34d399;
+  --color-accent-500: #10b981;
+
+  --shadow-card: 0 1px 2px rgb(16 18 36 / 0.05), 0 8px 24px -12px rgb(16 18 36 / 0.12);
+  --shadow-card-dark: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.55);
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-surface-50);
+  color: #1c2033;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.dark body {
+  background-color: var(--color-night-900);
+  color: #e6e8f2;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary-500) 30%, transparent);
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(140 145 175 / 0.45) transparent;
+}
+.dark * {
+  scrollbar-color: rgb(120 126 165 / 0.35) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(140 145 175 / 0.45);
+}
+.dark *::-webkit-scrollbar-thumb {
+  background: rgb(120 126 165 / 0.35);
+}
+
+/* Reusable card */
+.card {
+  @apply rounded-2xl border border-surface-200 bg-white shadow-[var(--shadow-card)];
+}
+.dark .card {
+  @apply border-white/8 bg-night-850 shadow-[var(--shadow-card-dark)];
+}
+
+/* Subtle focus ring */
+.focus-ring {
+  @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/70 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-night-900;
+}
+
+/* Inputs */
+.input {
+  @apply w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition placeholder:text-slate-400 focus:border-primary-400 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:outline-none;
+}
+.dark .input {
+  @apply border-white/10 bg-white/5 text-slate-100 placeholder:text-slate-500 focus:border-primary-500/60 focus:bg-white/8;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-surface-100 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10;
+}
+
+.chip {
+  @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer select-none;
+}
+
+/* Animation utilities */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.anim-fade-up {
+  animation: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.anim-pulse-soft {
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.anim-pop-in {
+  animation: pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hide scrollbar for chip rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

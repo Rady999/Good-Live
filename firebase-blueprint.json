@@ -6,24 +6,52 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "description": "The unique document ID" },
-        "title": { "type": "string", "description": "Name of the task" },
-        "description": { "type": "string", "description": "Optional descriptions or notes" },
+        "title": { "type": "string", "description": "Name of the task (1-200 chars)" },
+        "description": { "type": "string", "description": "Optional notes (max 1000 chars)" },
         "day": { "type": "integer", "description": "Day of the month (1-31)" },
         "month": { "type": "integer", "description": "Month of the year (1-12)" },
-        "year": { "type": "integer", "description": "Year of the task" },
+        "year": { "type": "integer", "description": "Year of the task (2024-2032)" },
         "completed": { "type": "boolean", "description": "Whether the task is accomplished or not" },
         "priority": { "type": "string", "enum": ["low", "medium", "high"], "description": "Priority tier" },
         "category": { "type": "string", "description": "Category key like work, study, personal, etc." },
+        "goalId": { "type": "string", "description": "Optional link to the owning goal document" },
+        "recurrence": { "type": "string", "enum": ["none", "daily", "weekly", "monthly"], "description": "Recurrence pattern; occurrences are materialized per date" },
+        "recurrenceGroup": { "type": "string", "description": "Id shared by all materialized occurrences of a recurring task" },
+        "duration": { "type": "integer", "description": "Estimated minutes (1-1440)" },
+        "completedAt": { "type": "string", "format": "date-time", "description": "ISO timestamp of completion" },
         "userId": { "type": "string", "description": "The UID of the owning user" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Creation ISO date" }
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation ISO date" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last modification ISO date" }
       },
       "required": ["id", "title", "day", "month", "year", "completed", "priority", "category", "userId", "createdAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A long-term objective the user tracks with linked tasks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique document ID" },
+        "title": { "type": "string", "description": "Name of the goal (1-120 chars)" },
+        "description": { "type": "string", "description": "Optional notes (max 500 chars)" },
+        "targetDate": { "type": "string", "description": "ISO date (YYYY-MM-01) or empty" },
+        "color": { "type": "string", "description": "Color key from the predefined palette" },
+        "icon": { "type": "string", "description": "Emoji icon" },
+        "completed": { "type": "boolean", "description": "Whether the goal is achieved" },
+        "userId": { "type": "string", "description": "The UID of the owning user" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation ISO date" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last modification ISO date" }
+      },
+      "required": ["id", "title", "completed", "userId", "createdAt"]
     }
   },
   "firestore": {
     "tasks/{taskId}": {
       "schema": "Task",
       "description": "User specific tasks collection"
+    },
+    "goals/{goalId}": {
+      "schema": "Goal",
+      "description": "User specific goals collection"
     }
   }
 }
