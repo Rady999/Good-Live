@@ -7,7 +7,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Reuseable global helpers
+    // ================= Reusable helpers =================
     function isSignedIn() {
       return request.auth != null;
     }
@@ -28,45 +28,102 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // Validation helper for Task entity
+    // ================= Task entity validation =================
     function isValidTask(data) {
       return data.keys().hasAll(['id', 'title', 'day', 'month', 'year', 'completed', 'priority', 'category', 'userId', 'createdAt'])
-        && data.keys().size() <= 12  // Allow optional description
+        && data.keys().size() <= 18  // id,title,day,month,year,completed,priority,category,userId,createdAt + optional: description, goalId, recurrence, recurrenceGroup, duration, completedAt, updatedAt
         && data.id is string && data.id.size() <= 128
         && data.title is string && data.title.size() > 0 && data.title.size() <= 200
         && (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 1000))
         && data.day is int && data.day >= 1 && data.day <= 31
         && data.month is int && data.month >= 1 && data.month <= 12
-        && data.year is int && data.year == 2026
+        && data.year is int && data.year >= 2024 && data.year <= 2032
         && data.completed is bool
         && data.priority is string && (data.priority == 'low' || data.priority == 'medium' || data.priority == 'high')
         && data.category is string && data.category.size() <= 64
+        && (!data.keys().hasAny(['goalId']) || (data.goalId is string && data.goalId.size() <= 128))
+        && (!data.keys().hasAny(['recurrence']) || (data.recurrence == 'none' || data.recurrence == 'daily' || data.recurrence == 'weekly' || data.recurrence == 'monthly'))
+        && (!data.keys().hasAny(['recurrenceGroup']) || (data.recurrenceGroup is string && data.recurrenceGroup.size() <= 128))
+        && (!data.keys().hasAny(['duration']) || (data.duration is int && data.duration >= 1 && data.duration <= 1440))
+        && (!data.keys().hasAny(['completedAt']) || data.completedAt == null || data.completedAt is string)
+        && (!data.keys().hasAny(['updatedAt']) || data.updatedAt is string)
         && data.userId == request.auth.uid
         && data.createdAt is string;
     }
 
-    // Tasks collection rules
+    // Allowed fields a client may modify on an existing task.
+    function allowedTaskUpdateKeys() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'description', 'day', 'month', 'year', 'completed',
+        'priority', 'category', 'goalId', 'recurrence', 'duration',
+        'completedAt', 'updatedAt'
+      ]);
+    }
+
+    // ================= Goal entity validation =================
+    function isValidGoal(data) {
+      return data.keys().hasAll(['id', 'title', 'completed', 'userId', 'createdAt'])
+        && data.keys().size() <= 12 // + optional: description, targetDate, color, icon, updatedAt
+        && data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 500))
+        && (!data.keys().hasAny(['targetDate']) || (data.targetDate is string && data.targetDate.size() <= 32))
+        && (!data.keys().hasAny(['color']) || (data.color is string && data.color.size() <= 32))
+        && (!data.keys().hasAny(['icon']) || (data.icon is string && data.icon.size() <= 32))
+        && (!data.keys().hasAny(['updatedAt']) || data.updatedAt is string)
+        && data.completed is bool
+        && data.userId == request.auth.uid
+        && data.createdAt is string;
+    }
+
+    function allowedGoalUpdateKeys() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'description', 'targetDate', 'color', 'icon', 'completed', 'updatedAt'
+      ]);
+    }
+
+    // ================= Tasks collection =================
     match /tasks/{taskId} {
       allow get: if isSignedIn() && isOwner(existing().userId);
-      
-      // Explicit secure list rule - enforces client query on userId matching auth
+
+      // Enforces client queries with where('userId','==',request.auth.uid)
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
-      
-      allow create: if isSignedIn() 
-        && isValidId(taskId) 
-        && isValidTask(incoming())
-        && isOwner(incoming().userId);
-        
-      allow update: if isSignedIn() 
-        && isValidTask(incoming())
+
+      // request.resource.data is the merged document after the write,
+      // so the same full validation applies to both create and partial update.
+      allow create: if isSignedIn()
+        && isValidId(taskId)
+        && isValidTask(request.resource.data)
+        && isOwner(request.resource.data.userId);
+
+      allow update: if isSignedIn()
+        && isValidTask(request.resource.data)
         && isOwner(existing().userId)
-        && incoming().userId == existing().userId
-        && incoming().createdAt == existing().createdAt
-        && (
-          // Exact allowed fields during modification
-          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'day', 'month', 'completed', 'priority', 'category'])
-        );
-        
+        && request.resource.data.userId == existing().userId
+        && request.resource.data.createdAt == existing().createdAt
+        && allowedTaskUpdateKeys();
+
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    // ================= Goals collection =================
+    match /goals/{goalId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(goalId)
+        && isValidGoal(request.resource.data)
+        && isOwner(request.resource.data.userId);
+
+      allow update: if isSignedIn()
+        && isValidGoal(request.resource.data)
+        && isOwner(existing().userId)
+        && request.resource.data.userId == existing().userId
+        && request.resource.data.createdAt == existing().createdAt
+        && allowedGoalUpdateKeys();
+
       allow delete: if isSignedIn() && isOwner(existing().userId);
     }
   }

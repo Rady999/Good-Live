@@ -23,5 +23,12 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "include": [
+    "src",
+    "vite.config.ts",
+    "firebase-applet-config.json",
+    "firebase-blueprint.json",
+    "metadata.json"
+  ]
 }
